@@ -4,6 +4,7 @@
   "version": "0.7.0",
   "description": "Antennaut for the desktop: the web app with USB, serial, HID and Bluetooth device pickers",
   "homepage": "https://antennaut.com",
+  "repository": "github:EduardoMoraton/antennaut",
   "author": "Antennaut",
   "license": "UNLICENSED",
   "private": true,

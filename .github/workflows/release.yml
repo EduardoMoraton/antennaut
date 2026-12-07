@@ -58,10 +58,9 @@ jobs:
       run:
         working-directory: android
     steps:
+      - uses: actions/checkout@v4
       - if: env.HAS_KEY != 'true'
         run: echo "::warning::No ANDROID_KEYSTORE secret yet, so no APK in this release (see README)."
-      - if: env.HAS_KEY == 'true'
-        uses: actions/checkout@v4
       - if: env.HAS_KEY == 'true'
         uses: actions/setup-java@v4
         with:
