@@ -1,0 +1,83 @@
+name: Release
+
+# A pushed tag (v0.7.0) builds every port and attaches it to the GitHub release of that tag.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: gh release view "$GITHUB_REF_NAME" || gh release create "$GITHUB_REF_NAME" --title "Antennaut ${GITHUB_REF_NAME#v}" --notes-file RELEASE_NOTES.md
+
+  desktop:
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            args: --linux
+          - os: windows-latest
+            args: --win
+          - os: macos-latest
+            args: --mac --arm64 --x64
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npx electron-builder ${{ matrix.args }} --publish never
+      - run: |
+          shopt -s nullglob
+          files=(dist/*.AppImage dist/*.exe dist/*.dmg)
+          gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+
+  android:
+    needs: release
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE != '' }}
+      BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - if: env.HAS_KEY != 'true'
+        run: echo "::warning::No ANDROID_KEYSTORE secret yet, so no APK in this release (see README)."
+      - if: env.HAS_KEY == 'true'
+        uses: actions/checkout@v4
+      - if: env.HAS_KEY == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - if: env.HAS_KEY == 'true'
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE }}" | base64 -d > android.keystore
+          npm install -g @bubblewrap/cli
+          # Paths given up front, so Bubblewrap doesn't offer to download its own JDK and Android SDK.
+          mkdir -p ~/.bubblewrap
+          printf '{"jdkPath":"%s","androidSdkPath":"%s"}' "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
+          bubblewrap update --skipVersionUpgrade
+          bubblewrap build --skipPwaValidation
+          # The key's fingerprint is public: it goes in antennaut.com/.well-known/assetlinks.json.
+          keytool -list -v -keystore android.keystore -alias antennaut -storepass "$BUBBLEWRAP_KEYSTORE_PASSWORD" | grep "SHA256:"
+          apk="Antennaut-${GITHUB_REF_NAME#v}-android.apk"
+          cp app-release-signed.apk "$apk"
+          gh release upload "$GITHUB_REF_NAME" "$apk" --clobber
