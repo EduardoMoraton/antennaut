@@ -1,0 +1,6 @@
+node_modules/
+dist/
+# Everything Bubblewrap generates next to the manifest, and the signing key, stay out of git.
+android/*
+!android/twa-manifest.json
+*.keystore

@@ -1,0 +1,48 @@
+{
+  "name": "antennaut-desktop",
+  "productName": "Antennaut",
+  "version": "0.7.0",
+  "description": "Antennaut for the desktop: the web app with USB, serial, HID and Bluetooth device pickers",
+  "homepage": "https://antennaut.com",
+  "author": "Antennaut",
+  "license": "UNLICENSED",
+  "private": true,
+  "type": "module",
+  "main": "main.mjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.antennaut.app",
+    "productName": "Antennaut",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.mjs",
+      "build/icon.png"
+    ],
+    "linux": {
+      "category": "HamRadio",
+      "icon": "build/icon.png",
+      "target": "AppImage"
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "target": "nsis"
+    },
+    "mac": {
+      "category": "public.app-category.utilities",
+      "icon": "build/icon.png",
+      "target": "dmg",
+      "identity": "-",
+      "hardenedRuntime": false
+    },
+    "artifactName": "Antennaut-${version}-${os}-${arch}.${ext}"
+  }
+}
